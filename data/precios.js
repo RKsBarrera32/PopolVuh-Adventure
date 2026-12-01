@@ -1,0 +1,2 @@
+// Precios en pesos. Escribe un número (ej. 1200) o deja null para mostrar "Consultar precio".
+window.PRECIOS={moneda:'MXN',tulum:{nacional:null,extranjero:null},'chichen-itza':{nacional:null,extranjero:null},coba:{nacional:null,extranjero:null}};
