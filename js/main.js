@@ -4,6 +4,7 @@ const FB = 'https://www.facebook.com/profile.php?id=61552108895730';
 const IG = 'https://www.instagram.com/popolvuh.adventure/';
 
 const root = document.documentElement.dataset.root || '';
+const store = { set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const t = (es, en) => `<span data-l="es">${es}</span><span data-l="en">${en}</span>`;
 let lang = document.documentElement.lang;
@@ -16,12 +17,12 @@ const a = (h, l, x = '') => `<a href="${root}${h}"${x}>${l}</a>`;
 // ===== ENCABEZADO Y PIE (se editan una sola vez, aquí) =====
 const NAV = [['index.html', t('Inicio', 'Home')], ['tours/index.html', t('Tours', 'Tours')], ['tour-privado.html', t('Tours privados', 'Private tours')],
   ['nosotros.html', t('Nosotros', 'About us')], ['contacto.html', t('Contacto', 'Contact')]];
-$('#site-header').outerHTML = `<div class="banner"><a data-wa href="#">${t('¿Dudas? Escríbenos por WhatsApp', 'Questions? Message us on WhatsApp')}</a></div>
+$('#site-header').outerHTML = `<a class="skip" href="#contenido">${t('Saltar al contenido', 'Skip to content')}</a><div class="banner"><a data-wa href="#">${t('¿Dudas? Escríbenos por WhatsApp', 'Questions? Message us on WhatsApp')}</a></div>
 <header class="header">
   <a class="logo" href="${root}index.html"><span class="logo-name">Popol Vuh</span><span class="logo-sub">Adventure</span></a>
   <nav id="menu" class="nav" aria-label="Menu">${NAV.map(([h, l]) => a(h, l, activo(h) ? ' aria-current="page"' : '')).join('')}</nav>
   <div class="controls">
-    <button id="btn-idioma" class="chip" aria-label="Español / English"></button>
+    <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div>
     <button id="btn-tema" class="chip" aria-label="Claro / Oscuro"></button>
     <a class="btn btn-small" data-wa href="#">${t('Reservar', 'Book now')}</a>
     <button id="btn-menu" class="chip menu-toggle" aria-label="Menu" aria-expanded="false">☰</button>
@@ -70,22 +71,24 @@ function aplicarIdioma() {
   document.documentElement.lang = lang;
   titulo.textContent = lang === 'en' ? titulo.dataset.en : tituloES;
   $$('[data-es]').forEach(o => o.textContent = o.dataset[lang]);
-  $('#btn-idioma').textContent = lang === 'es' ? 'EN' : 'ES';
+  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   $$('[data-wa]').forEach(l => {
     const tour = l.dataset.tour;
     l.href = wa(tour ? `${HI.reserva[i()]}: ${tour}` : HI.info[i()]);
     l.target = '_blank'; l.rel = 'noopener';
   });
 }
-$('#btn-idioma').addEventListener('click', () => { lang = lang === 'es' ? 'en' : 'es'; localStorage.setItem('idioma', lang); aplicarIdioma(); });
+$$('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('idioma', lang); aplicarIdioma(); }));
 const iconoTema = () => $('#btn-tema').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '☾';
 $('#btn-tema').addEventListener('click', () => {
   const x = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = x; localStorage.setItem('tema', x); iconoTema();
+  document.documentElement.dataset.theme = x; store.set('tema', x); iconoTema();
 });
 $('#btn-menu').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', $('#menu').classList.toggle('open')));
 $$('#menu a').forEach(l => l.addEventListener('click', () => $('#menu').classList.remove('open')));
 const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 $$('input[type=date]').forEach(x => x.min = hoy);
 
+document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="${root}img/favicon.svg" type="image/svg+xml">`);
+if ($('main')) $('main').id = 'contenido';
 aplicarIdioma(); iconoTema(); precios();
