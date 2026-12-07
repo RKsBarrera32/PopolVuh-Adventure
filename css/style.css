@@ -1,5 +1,4 @@
 /* Popol Vuh Adventure — 1 Tokens · 2 Base · 3 Encabezado · 4 Botones · 5 Portada · 6 Secciones · 7 Componentes · 8 Formularios · 9 Pie · 10 Responsivo */
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap'); /* puente: se quita cuando todas las páginas la carguen en su <head> */
 
 /* 1 · TOKENS (cambia aquí los colores de todo el sitio) */
 :root{
@@ -109,21 +108,8 @@ a{color:inherit} img,svg,video{max-width:100%}
 .hero::after{content:"";position:absolute;inset:0;background:rgba(10,20,16,.3)}
 .hero-text{position:relative;z-index:1;max-width:760px;padding:2.5rem 1.25rem;color:#fff}
 .hero h1{font-size:clamp(2.1rem,5vw,3.2rem);margin-bottom:.8rem}
-.hero.tulum{background:linear-gradient(160deg,#1F6F7C,#17332A)}
-.hero.chichen{background:linear-gradient(160deg,#8B2A20,#17332A)}
-.hero.coba{background:linear-gradient(160deg,#276B53,#10231C)}
-.grid{display:grid;grid-template-columns:1fr;gap:1.5rem}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
-.card-img{aspect-ratio:3/2;background-size:cover;background-position:center}
-.card-img.tulum{background-image:linear-gradient(160deg,#2A8C9A,#17332A)}
-.card-img.chichen{background-image:linear-gradient(160deg,#D4A03C,#8B2A20)}
-.card-img.coba{background-image:linear-gradient(160deg,#5FBF9C,#17332A)}
-.card-body{padding:1.25rem;display:flex;flex-direction:column;gap:.7rem;flex:1}
 .price{font-weight:700;color:var(--accent);margin-top:auto}
 .card-actions{display:flex;gap:.6rem;flex-wrap:wrap}.card-actions .btn{flex:1}
-.features,.contact-grid{display:grid;grid-template-columns:1fr;gap:1.25rem}
-.feature{text-align:center;padding:1.5rem 1.25rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;gap:.5rem}
-.section.alt .feature{background:var(--bg)}.feature .ico{font-size:2rem;line-height:1}
 .split{display:grid;grid-template-columns:1.15fr .85fr;gap:2.5rem;align-items:start}
 .book{position:sticky;top:96px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.5rem}
 .section.alt .book{background:var(--bg)}.book h2{font-size:1.6rem}
@@ -164,9 +150,7 @@ details p{padding-bottom:.8rem;color:var(--muted)}
 .wa-float{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));z-index:30;width:60px;height:60px;border-radius:50%;background:var(--wa);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 
 /* 10 · RESPONSIVO */
-@media (min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:760px){
-  .features,.contact-grid{grid-template-columns:repeat(3,1fr)}
   .pasos{grid-template-columns:repeat(3,1fr);gap:2.5rem}
   .pasos li{padding-left:0;padding-top:3.6rem}
   .pasos li:not(:last-child)::after{left:3.2rem;right:-1.5rem;top:1.25rem;bottom:auto;border-left:0;border-top:4px dotted var(--oro)}
@@ -258,3 +242,17 @@ details p{padding-bottom:.8rem;color:var(--muted)}
 }
 @media (max-width:620px){.otros{grid-template-columns:1fr}.grupos{grid-template-columns:1fr}}
 @media (max-width:480px){.datos{grid-template-columns:1fr}.datos div{padding:0;border-left:0}.otro{grid-template-columns:100px 1fr}}
+
+/* ===== etapa 4: contacto, privado, nosotros, legales, 404 ===== */
+.contacto-grid{display:grid;grid-template-columns:1fr;gap:1.25rem}
+.c-card{display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;padding:1.5rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.c-card .ico{width:32px;height:32px;color:var(--accent);margin-bottom:.3rem}
+.c-card p{overflow-wrap:break-word}
+.c-actions{margin-top:auto;padding-top:.9rem;display:flex;gap:.5rem;flex-wrap:wrap}
+.section.prosa{max-width:720px}
+.prosa h2{font-size:1.5rem;margin-top:2rem}.prosa .aviso{margin-top:0}
+.hechos.tres{grid-template-columns:repeat(3,1fr)}
+.nf h1{font-size:clamp(4.5rem,14vw,8rem);color:var(--primary)}
+@media (min-width:760px){.contacto-grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:860px){.hechos.tres{grid-template-columns:1fr;gap:1.5rem}.hechos.tres li{border-left:0;padding:0}}
+.section p+.checks{margin-top:1rem}
