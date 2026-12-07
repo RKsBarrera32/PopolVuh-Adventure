@@ -44,15 +44,11 @@ const LB = { nombre: ['Nombre', 'Name'], fecha: ['Fecha', 'Date'], adultos: ['Ad
 const TAR = { nacional: ['Nacional', 'Mexican national'], extranjero: ['Extranjero', 'Visitor'] };
 const i = () => lang === 'en' ? 1 : 0;
 
-$$('form[data-form]').forEach(f => f.addEventListener('submit', e => {
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(f)), tour = f.dataset.tour || '';
-  const lines = Object.keys(LB).filter(k => d[k]).map(k => `${LB[k][i()]}: ${k === 'tarifa' ? TAR[d[k]][i()] : d[k]}`);
-  window.open(wa(`${HI[f.dataset.form][i()]}${tour ? ': ' + tour : ''}\n` + lines.join('\n')), '_blank', 'noopener');
-}));
 
 // ===== PRECIOS (se editan en data/precios.js) =====
-const tipo = () => ($('input[name=tarifa]:checked') || {}).value;
+const TARIFAS = ['nacional', 'extranjero'];
+const guardada = () => { try { const v = localStorage.getItem('tarifa'); return TARIFAS.includes(v) ? v : null; } catch (e) { return null; } };
+const tipo = () => ($('input[name=tarifa]:checked') || {}).value || guardada();
 function precios() {
   const P = window.PRECIOS || {}, tp = tipo();
   $$('[data-precio]').forEach(el => {
@@ -61,9 +57,13 @@ function precios() {
     el.innerHTML = v ? `${tp ? '' : t('Desde ', 'From ')}$${v.toLocaleString('es-MX')} ${P.moneda || 'MXN'} ${t('por persona', 'per person')}` : t('Consultar precio', 'Ask for price');
   });
   $$('[data-nota-ine]').forEach(el => el.hidden = tp !== 'nacional');
+  syncBarra();
 }
-if (new URLSearchParams(location.search).get('tarifa') === 'nacional') { const r = $('input[name=tarifa][value=nacional]'); if (r) r.checked = true; }
-$$('input[name=tarifa]').forEach(r => r.addEventListener('change', precios));
+const pedida = new URLSearchParams(location.search).get('tarifa') || document.documentElement.dataset.tarifa;
+const inicial = TARIFAS.includes(pedida) ? pedida : guardada();
+if (pedida && inicial) store.set('tarifa', inicial);
+if (inicial) { const r = $(`input[name=tarifa][value=${inicial}]`); if (r) r.checked = true; }
+$$('input[name=tarifa]').forEach(r => r.addEventListener('change', () => { store.set('tarifa', r.value); precios(); }));
 
 // ===== IDIOMA, TEMA, MENÚ =====
 const titulo = $('title'), tituloES = titulo.textContent;
@@ -71,6 +71,7 @@ function aplicarIdioma() {
   document.documentElement.lang = lang;
   titulo.textContent = lang === 'en' ? titulo.dataset.en : tituloES;
   $$('[data-es]').forEach(o => o.textContent = o.dataset[lang]);
+  $$('[data-aes]').forEach(b => b.setAttribute('aria-label', b.dataset['a' + lang]));
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   $$('[data-wa]').forEach(l => {
     const tour = l.dataset.tour;
@@ -88,6 +89,100 @@ $('#btn-menu').addEventListener('click', e => e.currentTarget.setAttribute('aria
 $$('#menu a').forEach(l => l.addEventListener('click', () => $('#menu').classList.remove('open')));
 const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 $$('input[type=date]').forEach(x => x.min = hoy);
+
+
+// ===== ETAPA 2: comportamiento =====
+function syncBarra() { const p = $('.price-big'), b = $('.barra-precio'); if (p && b) b.innerHTML = p.innerHTML; }
+
+// Estelas de la portada: abren al pasar el cursor, al tocar o con teclado; un clic las fija; Esc o clic fuera las cierra
+(function () {
+  const box = $('.estelas'); if (!box) return;
+  box.classList.add('js');
+  const items = $$('.estela', box), hover = matchMedia('(hover:hover)');
+  let fijada = null;
+  const abrir = el => items.forEach(x => x.classList.toggle('is-open', x === el));
+  const cerrar = () => { fijada = null; abrir(null); };
+  items.forEach(el => {
+    el.addEventListener('mouseenter', () => { if (hover.matches && !fijada) abrir(el); });
+    el.addEventListener('focusin', () => { if (!fijada) abrir(el); });
+    el.addEventListener('click', e => {
+      if (e.target.closest('a')) return;
+      if (fijada === el) cerrar(); else { fijada = el; abrir(el); }
+    });
+    el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); el.click(); } });
+  });
+  box.addEventListener('mouseleave', () => { if (!fijada) abrir(null); });
+  box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget) && !fijada) abrir(null); });
+  document.addEventListener('click', e => { if (!box.contains(e.target)) cerrar(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+})();
+
+// Encabezado compacto al bajar; menú móvil se cierra con Esc o al tocar fuera
+(function () {
+  const h = $('.header'); let espera = false;
+  const f = () => { h.classList.toggle('compacto', scrollY > 40); espera = false; };
+  addEventListener('scroll', () => { if (!espera) { espera = true; requestAnimationFrame(f); } }, { passive: true }); f();
+  const cerrar = () => { $('#menu').classList.remove('open'); $('#btn-menu').setAttribute('aria-expanded', 'false'); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+  document.addEventListener('click', e => { if (!e.target.closest('.header')) cerrar(); });
+})();
+
+// Preguntas frecuentes: una abierta a la vez
+$$('.faq details').forEach(d => d.name = 'faq');
+
+// Botones − / + para personas (el campo queda primero en el DOM para que la etiqueta lo enfoque)
+$$('.form input[type=number]').forEach(inp => {
+  const w = document.createElement('div'); w.className = 'stepper'; inp.before(w);
+  const mk = (txt, d, cls, es, en) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.className = cls; b.dataset.aes = es; b.dataset.aen = en;
+    b.addEventListener('click', () => { inp.value = Math.min(+inp.max || 99, Math.max(+inp.min || 0, (parseInt(inp.value, 10) || 0) + d)); inp.dispatchEvent(new Event('input', { bubbles: true })); });
+    return b;
+  };
+  w.append(inp, mk('−', -1, 'menos', 'Menos', 'Fewer'), mk('+', 1, 'mas', 'Más', 'More'));
+});
+
+// Formularios: errores claros en el idioma activo y envío a WhatsApp
+const MSG = { nombre: ['Escribe tu nombre', 'Please enter your name'], fecha: ['Elige una fecha desde hoy', 'Choose a date from today'], adultos: ['Indica al menos 1 persona', 'Enter at least 1 person'],
+  hotel: ['Indica tu hotel o punto de recogida', 'Enter your hotel or pickup point'], mensaje: ['Escribe tu mensaje', 'Please write your message'] };
+$$('form[data-form]').forEach(f => {
+  f.noValidate = true;
+  f.addEventListener('input', e => {
+    e.target.removeAttribute('aria-invalid');
+    const x = (e.target.closest('.stepper') || e.target).nextElementSibling; if (x && x.classList.contains('err')) x.remove();
+  });
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    $$('.err', f).forEach(x => x.remove());
+    const malos = [...f.elements].filter(c => c.name && c.willValidate && !c.checkValidity());
+    malos.forEach(c => {
+      c.setAttribute('aria-invalid', 'true');
+      const m = MSG[c.name] || ['Revisa este dato', 'Check this field'];
+      (c.closest('.stepper') || c).insertAdjacentHTML('afterend', `<span class="err" role="alert">${t(m[0], m[1])}</span>`);
+    });
+    if (malos.length) { malos[0].focus(); return; }
+    const d = Object.fromEntries(new FormData(f)), tour = f.dataset.tour || '';
+    const lines = Object.keys(LB).filter(k => d[k]).map(k => `${LB[k][i()]}: ${k === 'tarifa' ? TAR[d[k]][i()] : d[k]}`);
+    const url = wa(`${HI[f.dataset.form][i()]}${tour ? ': ' + tour : ''}\n` + lines.join('\n'));
+    const v = window.open(url, '_blank'); if (v) v.opener = null; else location.href = url;
+  });
+});
+
+// Barra fija "Reservar" en celular (páginas de tour): se oculta cuando el formulario está a la vista
+(function () {
+  const form = $('.book form[data-form=reserva]'); if (!form) return;
+  const book = form.closest('.book'); book.id = 'reserva';
+  const bar = document.createElement('div'); bar.className = 'barra-reserva';
+  bar.innerHTML = `<div class="barra-info"><strong>${$('h1').textContent}</strong><span class="barra-precio"></span></div><a class="btn" href="#reserva">${t('Reservar', 'Book now')}</a>`;
+  document.body.append(bar); syncBarra();
+  new IntersectionObserver(([en]) => { bar.classList.toggle('oculta', en.isIntersecting); document.body.classList.toggle('con-barra', !en.isIntersecting); }).observe(book);
+})();
+
+// Copiar teléfono o correo: <button data-copy="texto">
+$$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  const v = b.dataset.copy, o = b.innerHTML;
+  try { await navigator.clipboard.writeText(v); } catch (e) { const a = document.createElement('textarea'); a.value = v; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  b.innerHTML = t('Copiado ✓', 'Copied ✓'); setTimeout(() => { b.innerHTML = o; }, 1500);
+}));
 
 document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="${root}img/favicon.svg" type="image/svg+xml">`);
 if ($('main')) $('main').id = 'contenido';
